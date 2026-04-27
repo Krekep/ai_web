@@ -22,10 +22,12 @@ class ImageClassifier:
         )
         elapsed = time.perf_counter() - start
         logger.info("Model '%s' loaded in %.1fs.", self.model_name, elapsed)
+        self.semaphore = asyncio.Semaphore(2)
 
     def _predict_sync(self, image_bytes: bytes) -> list[dict]:
         image = Image.open(BytesIO(image_bytes)).convert("RGB")
         return self._pipeline(image)
 
     async def predict(self, image_bytes: bytes) -> list[dict]:
-        return await asyncio.to_thread(self._predict_sync, image_bytes)
+        async with self.semaphore:
+            return await asyncio.to_thread(self._predict_sync, image_bytes)
